@@ -1,0 +1,494 @@
+\section{\uppercase{Introduction}}
+\label{sec:intro}
+
+\noindent Electric vehicles are reaching end of life in large numbers, and the
+battery packs they carry are both a hazard and a source of critical raw materials
+\cite{eccrm,harper2019}. Around 170\,GWh of batteries are projected to become available
+for recycling in Europe by 2035 \cite{te2024}, yet disassembly remains predominantly
+manual and slow, and exposes workers to high voltage and thermal runaway. A substantial
+research effort is therefore directed at automating it \cite{zang2024robotic,tan2025screws}.
+
+\textbf{Battery pack structure and detection targets.} A traction battery is built hierarchically
+(Figure~\ref{fig:intro}a). Individual \emph{cells} are grouped into \emph{modules},
+rigid assemblies of a few dozen cells in a common housing. Modules are connected
+electrically by \emph{busbars}, flat metal conductors bolted across their terminals,
+and are mounted together in a tray to form the \emph{pack}. Cells are made in three
+formats, cylindrical, prismatic and pouch \cite{harper2019}, so the size, shape and
+number of modules depend on the cell format chosen by each manufacturer. To dismantle a pack, a
+robot must first unbolt the busbars and then lift out the modules, so these are the
+two classes a perception system is required to locate. Their appearance therefore varies widely:
+module count, shape and layout differ from pack to pack, and busbars range from short
+copper links to long insulated rails.
+
+The established approach to this perception step is a supervised detector trained on
+images from a single facility. A recycling line,
+however, receives whatever packs arrive on a given day. Accuracy measured on the
+training distribution therefore provides limited evidence of performance on packs from
+other sources. Measuring cross-facility accuracy requires a benchmark built from
+several independent sources, and none exists for this task: every study surveyed in
+Section~\ref{sec:related} collected its own images and released none of them.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_intro.pdf}
+\caption{(a)~Structure of an EV battery pack: cells are grouped into modules, modules
+are connected by busbars, and the modules sit in a tray that forms the pack. Modules
+and busbars are the two detection targets. (b,c)~Two Chevrolet Bolt frames from the
+same public source with their released annotations. In (b) each box covers a
+pack-level module, the convention followed by the other sources. In (c) the same
+source assigns the module class to eleven small parts, several of them the orange busbar
+assemblies, and no box in this frame carries the busbar class. Frame (c) is displayed
+rotated by 180$^\circ$ with its annotations. This disagreement about what the class
+denotes is the central subject of this paper.}
+\label{fig:intro}
+\end{figure*}
+
+This paper assembles such a benchmark from 13 public sources, covering ten named
+vehicle models together with unnamed packs from several manufacturers (Table~\ref{tab:sources}).
+Evaluating detectors on it source by source revealed that the dominant failure is
+neither image difficulty nor model capacity. It is disagreement between sources about
+what the target class denotes, illustrated in Figure~\ref{fig:intro}b and c. Per-source
+module accuracy spans 1.000 to 0.097, and the source on which it collapses annotates
+internal parts, rather than whole modules, as modules. The contributions of this paper are as follows:
+
+\begin{enumerate}
+\item A cross-facility corpus and benchmark for EV battery module and busbar
+detection, assembled from public sources, checked for train-test leakage, and released
+with a per-source provenance and licence record.
+\item A screening procedure that finds sources whose annotation convention diverges
+from the majority, in two forms: a model-based screen that needs a single training
+run, and a training-free screen computed from the label files alone. Both are
+validated by a positive control with a known answer.
+\end{enumerate}
+
+\noindent The procedure is then used to establish three findings: per-source accuracy
+collapses where annotation conventions disagree; self-supervised pretraining degrades
+more gracefully under that disagreement without being more accurate on ordinary packs;
+and validation data drawn from a divergent source reverses checkpoint selection.
+The single-source detector evaluated here is that of \cite{katiyar2026mvml}, which
+could not test cross-facility transfer; the corpus, benchmark, screens and all results
+reported below are new.
+
+\section{\uppercase{Related Work}}
+\label{sec:related}
+
+\subsection{Perception for Battery Disassembly}
+
+\noindent Zang et al. surveyed robotic EV battery disassembly and identified perception
+and task uncertainty as the main obstacles \cite{zang2024robotic}, and Wegener et al.
+showed that pack designs differ enough between manufacturers that fixed automation does
+not transfer \cite{wegener2015}. Most published perception work targets fasteners. Li et
+al. detected screws with Faster R-CNN and rotation edge similarity
+\cite{screwrcnn2021}, and a YOLOX-based detector was trained on 1,719 unreleased images
+\cite{screwbatt2023}; both report accuracy only in domain. Naseri et al. compared YOLOv11
+with Faster R-CNN and noted the lack of public data, resorting to laptop screws as a
+proxy \cite{screwcompare2026}. At module and busbar level, Tan et al. fused vision with
+force sensing to unfasten screws on a single pack geometry \cite{tan2025screws}, and
+Gerlitz et al. grasped busbars by instance segmentation and point-cloud registration on
+one module type \cite{cvmodule2023}. Each of these studies collected and annotated
+its own images and released none, which motivates the benchmark presented here.
+
+\subsection{Dataset Shift and Label Quality}
+
+\noindent Recht et al. showed that ImageNet classifiers lose accuracy on a replication
+test set collected by the same protocol \cite{recht2019}, and the WILDS benchmark
+documented the cost of in-the-wild distribution shift across ten domains
+\cite{koh2021wilds}; domain generalisation methods are surveyed in \cite{zhou2022dg}.
+All of these hold the label space and annotation protocol fixed, whereas the sources
+studied here differ in both images and protocol. A second line of work treats label
+error. Northcutt et al. estimated a 3.3\% label error rate across ten common test sets
+\cite{northcutt2021}, and Penquitt et al. combined automatic detection with crowd
+verification and found 18\% of KITTI pedestrian labels missing or inaccurate
+\cite{penquitt2026}. Both
+treat errors as deviations from an agreed standard. The problem here is different:
+sources disagree about what the class \emph{is}, so the disagreement does not average out
+with scale and cannot be corrected within one convention. Abou Akar et al. showed that
+mixing real, rendered and generated data affects industrial detectors
+\cite{abouakar2026}, but their sources share one annotation standard by construction.
+Benchmarks such as MVTec AD \cite{bergmann2019mvtec}, collected by one group, contain
+no inter-source disagreement.
+
+\subsection{Pretrained and Open-Vocabulary Detectors}
+
+\noindent Detection transformers \cite{carion2020detr} initialised from self-supervised
+DINOv2 features \cite{dinov2}, such as RF-DETR \cite{rfdetr}, are reported to generalise
+better than detectors trained from scratch, a claim established mainly on natural images
+with consistent labels. Open-vocabulary detectors such as YOLO-World \cite{yoloworld} and
+Grounding DINO \cite{groundingdino} promise annotation-free deployment but depend on the
+target concept appearing in their pre-training data. Both are tested on battery imagery
+in Section~\ref{sec:results}.
+
+To the best of our knowledge, no public cross-facility benchmark for EV battery
+component detection exists, and no prior study has measured how much annotation
+disagreement between sources contributes to cross-source detection error.
+
+\section{\uppercase{Corpus and Benchmark}}
+\label{sec:data}
+
+\noindent \textbf{Sources.} Thirteen public sources were collected and their labels
+harmonised to two classes, \texttt{module} and \texttt{busbar}. Eleven of them contribute
+the 4,425 training images listed in Table~\ref{tab:sources}; the remaining two, a
+defect-crop collection and an 11-image set, contribute no training images. The images
+and polygon annotations originate with the sources. The contribution of this paper is
+the assembly, deduplication, audit and benchmark construction, not the annotation.
+Provenance and licence are recorded per image so that any source can be excluded.
+
+\begin{table}[t]
+\caption{Training corpus by source, with the vehicle models named in each source's
+file names (``unnamed'': model not recorded). Sources are identified by short codes;
+full names, URLs and licences are in the released provenance record. The flagged
+source is mtech.}
+\label{tab:sources}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.52\columnwidth}@{}}
+\hline
+Source & Images & Named vehicle models \\
+\hline
+mtech & 1,756 & Chevrolet Bolt, Nissan Leaf, Tesla Model S, Tesla Model 3 \\
+gqljq & 732 & BYD Shark, Arrival Van, Skywell BE11, Kia EV9 \\
+edfw3 & 588 & unnamed \\
+last\_exp4 & 480 & unnamed (busbars only) \\
+battery\_comp & 241 & unnamed \\
+final\_mobilenet & 178 & unnamed \\
+automated & 117 & unnamed, incl.\ an Envision AESC module \\
+bmw\_i3 & 111 & BMW i3 \\
+ue\_rav4 & 94 & Toyota RAV4 \\
+ybmvt & 68 & unnamed \\
+battery\_modules & 60 & unnamed \\
+\hline
+Total (11 sources) & 4,425 & 10 named models \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Deduplication and leakage control.} All 4,440 candidate images were compared by
+difference hashing at a Hamming threshold of 6, chosen because values below 4 missed
+rotated duplicates and values above 8 merged distinct frames of the same pack. Fifteen
+same-source near-duplicates were removed, leaving the 4,425 training images, and a
+cross-source pass found none. The check
+proved necessary: a further 712-image public collection republishes images from a
+source already in the corpus, 78 of them byte-identical, and is not part of the corpus.
+
+\textbf{Annotation audit.} Of the training images, 23.5\% carry no labels, 12.3\% score
+low on a Laplacian blur metric and 20.4\% are greyscale. The blur and greyscale flags
+are mostly false alarms (smooth closed lids and two monochrome sources), whereas a
+share of the unlabelled images show open packs with visible busbars, which trains a
+detector to treat busbars as background. Of the 19,522 annotations, 86.8\% are polygons
+with 5 to 151 vertices; they are converted to enclosing boxes. Because an early version of the evaluation
+pipeline discarded all polygon annotations without warning, ground-truth instance counts
+were subsequently reconciled across all pipelines.
+
+\textbf{Evaluation sets.} Three separate image sets are used. A cross-facility
+benchmark of 225 images (780 instances), held out from training and drawn from all
+sources, is used only for the single-source comparison of Section~\ref{sec:res-gap}.
+The screens are computed on a stratified sample of 1,628 corpus images spanning the 11
+sources, for the reason given in Section~\ref{sec:screen}, and the checkpoint
+comparison of Section~\ref{sec:res-inversion} uses a 385-image stratified probe.
+
+\section{\uppercase{Method}}
+\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/fig_pipeline.pdf}
+\caption{The two screening procedures. Both start from the merged corpus (1) and
+compute one score per source (2--3). A robust fence (4) is a threshold set
+three scaled median absolute deviations from the median score, so that it is not moved
+by the outliers it is meant to find. A flagged source (5) is one whose score lies
+beyond the fence; it is reported separately and kept out of validation.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Experimental Setup}
+
+\noindent Three detector configurations are compared (Table~\ref{tab:setup}). The
+\emph{single-source specialist} is the YOLOv8n detector of \cite{katiyar2026mvml},
+trained only on the flagged source. The two \emph{multi-source} configurations,
+YOLO11n \cite{yolo11} initialised from COCO \cite{lin2014coco} and RF-DETR-Nano \cite{rfdetr}, are trained on the full 4,425-image
+corpus under a matched budget of 60 epochs at the closest resolutions the architectures
+accept (RF-DETR requires a multiple of 56). Early stopping is disabled and the final
+checkpoint is used, for the reason established in Section~\ref{sec:res-inversion}.
+All models were trained on a single cloud GPU (Google Colab).
+
+\begin{table}[t]
+\caption{Training configurations. The specialist is trained in two stages (values separated by commas). Val-sel.: checkpoint selected on validation.}
+\label{tab:setup}
+\centering\scriptsize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}llll@{}}
+\hline
+ & Specialist & YOLO11n & RF-DETR-Nano \\
+\hline
+Params & 3.2\,M & 2.6\,M & 30.6\,M \\
+Init. & COCO & COCO & DINOv2 \\
+Train data & flagged src. & 11 sources & 11 sources \\
+Input (px) & 640, 768 & 640 & 672 \\
+Optimiser & SGD, AdamW & SGD & AdamW \\
+LR & 0.01, 0.001 & 0.01 & $10^{-4}$ \\
+Batch & 16, 8 & 16 & 8\,$\times$\,2 accum. \\
+Epochs & 100 + 30 & 60 & 60 \\
+Checkpoint & val-sel. & final & final (EMA) \\
+Seeds & 1 & 3 & 1 \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Harmonised evaluation.} Confidence scores are not comparable across
+architectures, and an early experiment in this study produced a spurious result when
+two metric implementations were mixed. Every model is therefore scored with one implementation, at a confidence
+threshold of 0.05, which lies below the operating point of all three detectors, on
+identical images and identical ground truth including polygon-derived boxes. Accuracy
+is mAP@50 for the module class unless stated, and confidence intervals use 500
+bootstrap resamples over images. Figure~\ref{fig:pipeline} summarises the two screening procedures
+described in Sections~\ref{sec:screen} and~\ref{sec:screen-free}.
+
+\subsection{Model-Based Screening}
+\label{sec:screen}
+
+\noindent Let $\mathcal{S}=\{S_1,\dots,S_n\}$ be the sources and $a_i$ the module mAP@50 of
+the merged-corpus detector on the images of $S_i$. A source is flagged when its accuracy
+falls below a robust lower fence:
+\begin{equation}
+a_i < \operatorname{med}(\mathbf{a}) - k \cdot c \cdot \operatorname{mad}(\mathbf{a}),
+\label{eq:screen}
+\end{equation}
+where $\operatorname{med}$ is the median, $\operatorname{mad}$ the median absolute
+deviation, $c=1.4826$ rescales it to the standard deviation under normality
+\cite{rousseeuw1993mad}, and $k=3$, the conventional outlier threshold. The median and MAD
+replace the mean and standard deviation because a divergent source inflates both of
+the latter and thereby hides itself.
+
+Two conditions apply. First, a source is screened only if it contributes at least 100
+module instances; at 40 instances, the estimate varied by 0.36 mAP@50 between two models
+that differed only in the labels of another source. Second, the screen is computed on
+corpus images rather than held-out data, because it is a curation diagnostic rather than
+a generalisation measure: a source
+whose labels contradict the majority is fitted poorly even in training. Absolute values
+are therefore optimistic and only the ordering is used. A flagged source is not deleted;
+it is reported as a separate out-of-convention benchmark.
+
+\subsection{Training-Free Screening}
+\label{sec:screen-free}
+
+\noindent A source that labels internal parts as modules produces many small boxes per
+image, whereas a consensus source produces a few large ones. This is captured by a
+granularity index
+\begin{equation}
+g_i = n_i / s_i,
+\label{eq:granularity}
+\end{equation}
+where $n_i$ is the mean number of module boxes per image in $S_i$ and $s_i$ is the median
+normalised box scale, the square root of the box area in normalised image coordinates,
+which makes the index independent of resolution. Equation~\ref{eq:screen} is applied to
+$\mathbf{g}$ with the inequality reversed, since divergence raises the index. The
+computation requires neither images nor a trained model.
+
+\section{\uppercase{Results}}
+\label{sec:results}
+
+\subsection{The Single-Source Evaluation Gap}
+\label{sec:res-gap}
+
+\noindent The specialist scores 0.818 mAP@50 on the source it was trained on and 0.277
+on the 225-image cross-facility benchmark, a relative loss of 66\%. Because its training source
+is the one flagged below, this gap mixes generalisation loss with the specialist having
+learned a divergent convention, and it is therefore interpreted as an upper bound; no subsequent
+result depends on it.
+
+\subsection{Model-Based Screening}
+\label{sec:res-screen}
+
+\noindent Figure~\ref{fig:screen} shows per-source accuracy of the merged-corpus YOLO11n
+detector. Six sources lie between 0.941 and 1.000, one falls to 0.641 and one collapses
+to 0.097. With $k=3$ the fence is 0.864 and two sources are flagged. Three sources fall
+below the 100-instance floor and are excluded; one of them labels busbars only, which
+the screen surfaces without manual inspection.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig_screen.pdf}
+\caption{Per-source module accuracy of the merged-corpus detector with the robust lower
+fence of Equation~\ref{eq:screen} at $k=3$. Two sources fall below the fence.}
+\label{fig:screen}
+\end{figure}
+
+The source at 0.097 lies 0.767 below the fence, and the collapse is attributable to
+annotation granularity rather than image difficulty. Its median module scale is 0.142 against
+0.232 in the other sources, with 77\% of its boxes below 0.20 against 41\% elsewhere.
+The two distributions overlap and many of its frames follow the consensus convention
+(Figure~\ref{fig:intro}b), so the divergence is a shift in distribution rather than a
+categorical difference. The source at 0.641 lies 0.223 below the fence and is a milder case.
+
+\subsection{Training-Free Screening}
+\label{sec:res-screen-free}
+
+\noindent Over all 4,760 label files, the divergent source has a granularity index of
+40.7, against 15.0 for the next highest source and a median of 9.0. The upper fence is
+29.0 and exactly this one source exceeds it. The two screens are independent, so their agreement is a second
+line of evidence that the source encodes a different convention rather than harder
+images. The milder source, second highest on the index, stays inside the
+training-free fence, so the model-based screen is the more sensitive. The index detects
+divergence in granularity only; conventions that disagree about class boundaries at
+the same object scale still require the model-based screen.
+
+\subsection{Positive Control}
+\label{sec:res-control}
+
+\noindent Both screens were designed on a corpus whose divergent source was found after
+the fact. To test them on a case with a known answer, one consensus source was
+relabelled so that every module box became a $3\times2$ grid of smaller boxes covering
+the same region, imitating the real divergent source. No image or busbar label was
+changed, and a detector was retrained on the manipulated corpus with the same budget.
+
+\begin{table}[t]
+\caption{Positive control: one consensus source relabelled to a sub-component
+convention. Module mAP@50 (model-based) and granularity index (training-free).}
+\label{tab:control}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\hline
+Source & Original & Manipulated & Change \\
+\hline
+\multicolumn{4}{l}{\emph{model-based, fence 0.864 / 0.815}} \\
+battery\_comp & 1.000 & 1.000 & $0.000$ \\
+edfw3 & 0.982 & 0.973 & $-0.009$ \\
+bmw\_i3 & 0.967 & 0.950 & $-0.017$ \\
+\textbf{gqljq (manipulated)} & \textbf{0.941} & \textbf{0.667} & $\mathbf{-0.274}$ \\
+automated & 0.641 & 0.591 & $-0.050$ \\
+mtech (divergent) & 0.097 & 0.097 & $0.000$ \\
+\hline
+\multicolumn{4}{l}{\emph{training-free, fence 29.0 / 35.2}} \\
+\textbf{gqljq (manipulated)} & \textbf{11.1} & \textbf{185.8} & $\mathbf{+174.7}$ \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:control} shows the outcome. The manipulated source falls from 0.941 to
+0.667 and crosses the fence, while no other source moves by more than 0.050. On the training-free index the source rises
+from 11.1, inside the consensus band, to 185.8. Both screens therefore recover a known
+divergence without false positives elsewhere.
+
+\subsection{Architecture Comparison}
+\label{sec:res-arch}
+
+\noindent Table~\ref{tab:arch} compares the two multi-source detectors under the matched
+budget. On the six consensus sources the self-supervised RF-DETR is marginally
+\emph{worse}, 0.955 against 0.979. On the milder flagged source it scores 0.779 against
+0.641, and on the divergent source 0.337 against 0.097, a factor of 3.5. Pretraining
+therefore does not detect ordinary modules better here; it degrades more gracefully when
+the definition of the target changes, which is the property of practical relevance for a
+line receiving heterogeneous packs. Both detectors flag the same two sources, indicating
+that the screen is not specific to one detector.
+
+\begin{table}[t]
+\caption{Matched-budget comparison, module mAP@50. Consensus: mean of the six sources
+above the fence. YOLO11n: three seeds, s.d. 0.003; RF-DETR: one run.}
+\label{tab:arch}
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccc}
+\hline
+Model & Consensus & Mild outlier & Divergent \\
+\hline
+YOLO11n & \textbf{0.979} & 0.641 & 0.097 \\
+RF-DETR-Nano & 0.955 & \textbf{0.779} & \textbf{0.337} \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Divergent Validation Reverses Checkpoint Selection}
+\label{sec:res-inversion}
+
+\noindent The only validation frames available for the YOLO11n runs were 43 images from
+the divergent source. On them, accuracy peaked at 0.34 to 0.37 between epochs 7 and 20 and
+then fell to 0.045 to 0.066 by epoch 60, while both training losses fell steadily. Selecting the
+checkpoint on this signal selects for the divergent convention.
+
+\begin{table}[t]
+\caption{Checkpoint selected on divergent validation data against the final
+checkpoint, YOLO11n, on the 385-image multi-source probe.}
+\label{tab:inversion}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}
+\hline
+Checkpoint & All, 3 seeds & Module (95\% CI) \\
+\hline
+Val.-selected & $0.461 \pm 0.018$ & 0.552\,[0.471,\,0.626] \\
+Final (fixed budget) & $\mathbf{0.696 \pm 0.003}$ & \textbf{0.735\,[0.659,\,0.808]} \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:inversion} shows the consequence. On the multi-source probe the selected
+checkpoint is \emph{worse} than the final one by 0.235 mAP@50, a relative loss of 51\%,
+about 80 times the seed-to-seed spread, and the bootstrap intervals for the module class
+do not overlap. On the divergent validation set itself the order is reversed, so
+selection is inverted rather than merely noisy. RF-DETR shows the same reversal with a
+narrow two-source validation split: it selected epoch 3, which scores 0.719 against 0.955
+for the final checkpoint on consensus sources and 0.079 against 0.337 on the divergent
+one. Because the probe is drawn from the corpus, memorisation favours later checkpoints and
+inflates the gap; it would, however, raise the final checkpoint uniformly, whereas here it
+gains on consensus sources and loses on the divergent one.
+
+\subsection{Negative Results}
+\label{sec:negative}
+
+\noindent Four approaches commonly expected to improve performance did not.
+\emph{Open-vocabulary detection}: YOLO-World \cite{yoloworld}, prompted with
+\texttt{ev battery module} and \texttt{busbar}, reached 0.004 mAP@50, as battery internals
+lie outside its pre-training data. \emph{Naive merging}: training on the merged corpus
+without screening reduced module accuracy on the flagged source's test split from 0.818
+to 0.094, an increase in training data that reduced accuracy. \emph{Automatic relabelling}:
+Grounding DINO \cite{groundingdino} recovered two of about five modules on clean frames
+and produced half-frame boxes on the greyscale close-ups that dominate the divergent
+source, indicating that convention conflicts cannot be resolved inexpensively after
+collection.
+\emph{Augmentation}: copy-paste \cite{ghiasi2021copypaste} with synthetic glare lowered
+validation mAP@50 from 0.503 to 0.270 within six epochs against a baseline of 0.818,
+most likely owing to label noise introduced at paste boundaries.
+
+\section{\uppercase{Discussion and Limitations}}
+\label{sec:limits}
+
+\noindent Two practical implications follow. First, when a corpus is assembled from
+several sources, per-source reporting is necessary: an aggregate over conventions that
+disagree averages a source at 1.000 with one at 0.097 and corresponds to no realisable
+deployment condition.
+Second, the same disagreement distorts model selection without visible symptoms. A
+practitioner relying on the default early stopping of a standard framework would have
+retained a checkpoint 51\% less accurate, while the training losses continued to
+decrease. Validation splits therefore require the same per-source scrutiny as test
+splits.
+
+The validity of these conclusions is bounded in five ways. (i)~The screens and the
+checkpoint probe use corpus images rather than held-out data, because the available
+validation split covers only two sources and cannot support a per-source test; absolute
+values are optimistic and only orderings are interpreted. (ii)~No independently
+relabelled gold subset exists, so model error and label error cannot be separated on the
+benchmark; this is a material limitation for a study concerned with annotation
+quality and is the first item of future work. (iii)~RF-DETR was trained once, for reasons of compute, and carries no variance
+estimate.
+(iv)~The screens assume that divergent sources are a minority, since the median defines
+the consensus; they were validated on one severe and one mild case and would need
+adapting to a corpus with two or more large incompatible conventions. (v)~Coverage of
+pack types is uneven, one source covering 17\% of training images is licensed
+CC BY-NC-SA 4.0, and busbar accuracy remains too low for autonomous operation.
+
+\section{\uppercase{Conclusions}}
+
+\noindent This paper presented a cross-facility benchmark for EV battery module and
+busbar detection and showed that disagreement between sources about what a module is,
+rather than detector architecture, is the main cause of cross-source error in this
+application. A screening procedure finds such sources from a single training run, and
+a training-free variant finds the strongest case from the label files alone; both
+recover a deliberately introduced divergence without false positives. Two further implications
+follow for practitioners: self-supervised pretraining should be chosen for graceful
+degradation rather than accuracy, and a validation split drawn from a divergent source
+selects the wrong checkpoint. The first step for this application is therefore to agree
+an annotation convention before data are collected, and to screen both test and
+validation data per source. Future work will build an independently relabelled gold
+subset, repeat both screens on a held-out multi-source split, and extend the
+training-free index to divergence that preserves object scale.

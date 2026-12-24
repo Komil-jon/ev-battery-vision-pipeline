@@ -9,10 +9,12 @@ A Cross-Facility Benchmark for EV Battery Component Detection}
 \email{withheld@review.anon}
 }
 \else
-\author{\authorname{Shiv Ashutosh Katiyar\sup{1} and Komiljon Kosimov\sup{1}}
-\affiliation{\sup{1}Department of Mechanical Engineering, University of Birmingham,
+\author{\authorname{Komiljon Kosimov\sup{1} and Shiv Ashutosh Katiyar\sup{2}}
+\affiliation{\sup{1}Department of Electronic, Electrical and Systems Engineering,
+University of Birmingham, Birmingham B15 2TT, United Kingdom}
+\affiliation{\sup{2}Department of Mechanical Engineering, University of Birmingham,
 Birmingham B15 2TT, United Kingdom}
-\email{s.a.katiyar@bham.ac.uk, kxk445@student.bham.ac.uk}
+\email{kxk445@student.bham.ac.uk, s.a.katiyar@bham.ac.uk}
 }
 \fi
 
@@ -20,21 +22,21 @@ Birmingham B15 2TT, United Kingdom}
 Generalisation, Cross-Dataset Evaluation, Electric Vehicle Batteries, Circular
 Economy.}
 
-\abstract{Automated disassembly of end-of-life electric vehicle battery packs depends
-on a detector that locates modules and busbars across the pack types a recycling line
-actually receives. Published detectors are trained and validated at a single facility. This paper assembles a cross-facility corpus from 13 independent
-public sources spanning ten pack families and disaggregates accuracy by source. Error
-proves concentrated rather than spread: per-source module accuracy spans 1.000 to
-0.097, and the collapse occurs where a source disagrees about what the target class
-denotes rather than where the imagery is difficult. A screening procedure is proposed
-that identifies such sources from a single training run using a robust outlier
-criterion, together with a training-free variant computed from annotation geometry
-alone. Both pass a positive control in which a consensus source relabelled to a
-sub-component convention is recovered while no other source changes status. Two further
-results concern method. Under a matched training budget,
-self-supervised pretraining is marginally worse on conventionally annotated packs and
-better by a factor of 3.5 under annotation shift. And validation data drawn from a
-single divergent source inverts checkpoint selection, costing 51\% relative accuracy
-in both architectures tested. The corpus and evaluation code are released.}
+\abstract{Automated disassembly of end-of-life electric vehicle batteries requires a detector
+that locates battery modules and the busbars connecting them across the many pack designs a
+recycling line receives. Published detectors are trained and validated on images from a
+single facility. This paper assembles a cross-facility corpus of 4,425 images from public
+sources covering ten named vehicle models, and measures accuracy source by source.
+Error is concentrated rather than uniform: per-source module accuracy ranges from 1.000 to
+0.097, and it collapses where a source labels internal parts instead of whole modules,
+rather than where the images are difficult. A screening procedure is proposed that
+identifies such sources from a single training run using a robust outlier test, together
+with a training-free variant computed from the label files alone. Both recover a
+deliberately relabelled source in a positive control without flagging any other. The
+analysis also reveals two methodological effects. Self-supervised pretraining is marginally
+worse on consistently labelled packs but 3.5 times better on the divergent source, and
+selecting a checkpoint on validation data from that source yields a model 51\% less
+accurate than the final checkpoint. The corpus definition and evaluation code are released
+at https://github.com/Komil-jon/ev-battery-vision-pipeline.}
 
 \onecolumn \maketitle \normalsize \setcounter{footnote}{0} \vfill

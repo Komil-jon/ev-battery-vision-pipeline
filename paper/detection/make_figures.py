@@ -5,23 +5,24 @@ MyDrive/evb/runs/summary.json."""
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt, numpy as np, pathlib
 plt.rcParams.update({"font.size": 8, "font.family": "serif", "axes.grid": True,
-                     "grid.alpha": .3, "grid.linestyle": ":", "axes.axisbelow": True})
+                     "grid.alpha": .3, "grid.linestyle": ":", "axes.axisbelow": True,
+                     "pdf.fonttype": 42})  # TrueType, no Type 3 (SCITEPRESS)
 OUT = pathlib.Path(__file__).parent / "figures"; OUT.mkdir(exist_ok=True)
 BLUE, RED, GREEN, ORANGE, GREY = "#2471a3", "#c0392b", "#1e8449", "#d68910", "#7f8c8d"
 
 # ---- Fig. 1: per-source screening, model-based, with the robust fence ---------
-SRC   = ["battery_comp", "other", "final_mobilenet", "edfw3", "bmw_i3",
-         "gqljq", "automated", "mtech"]
+SRC   = ["battery_comp", "battery_modules", "final_mobilenet", "edfw3", "bmw_i3",
+         "gqljq", "automated", "mtech (divergent)"]
 YOLO  = [1.000, 0.999, 0.985, 0.982, 0.967, 0.941, 0.641, 0.097]
 FENCE = 0.864
 fig, ax = plt.subplots(figsize=(3.4, 2.25))
 ax.barh(SRC[::-1], YOLO[::-1],
         color=[RED if v < FENCE else BLUE for v in YOLO][::-1])
 ax.axvline(FENCE, color="k", ls="--", lw=.9)
-ax.text(FENCE - 0.02, 0.1, f"fence {FENCE:.3f}", fontsize=5.5, ha="right")
+ax.text(FENCE - 0.015, len(SRC) - 0.4, f"fence {FENCE:.3f}", fontsize=6, ha="right", va="bottom")
 for i, v in enumerate(YOLO[::-1]):
     ax.text(v + 0.012, i, f"{v:.3f}", va="center", fontsize=6)
-ax.set_xlabel("module mAP@50, merged-corpus detector"); ax.set_xlim(0, 1.14)
+ax.set_xlabel("module mAP@50"); ax.set_xlim(0, 1.16); ax.set_ylim(-0.6, len(SRC) + 0.1)
 ax.tick_params(axis="y", labelsize=6)
 fig.tight_layout(); fig.savefig(OUT / "fig_screen.pdf"); plt.close(fig)
 
