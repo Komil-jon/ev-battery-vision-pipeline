@@ -22,8 +22,9 @@ DOI: [10.11159/mvml26.125](https://doi.org/10.11159/mvml26.125)
 > code and the "Key results" table below correspond to this paper.
 
 **[2] Screening Multi-Source Corpora for Annotation Divergence: A Cross-Facility
-Benchmark for EV Battery Component Detection** — *in preparation*
-S. A. Katiyar, K. Kosimov. Source: [`paper/detection/`](paper/detection/)
+Benchmark for EV Battery Component Detection** — *accepted, VISAPP 2027 (paper 42)*
+K. Kosimov, S. A. Katiyar. Source: [`paper/detection/`](paper/detection/) ·
+[Poster (PDF)](paper/detection/poster/VISAPP2027_Paper42_Poster.pdf)
 
 > Extends [1] to cross-facility evaluation across 13 public sources. Introduces a
 > convention-consistency screening procedure with a positive control, a training-free
@@ -38,7 +39,7 @@ Headline results from [2]:
 | Screening procedure | flags the divergent source; positive control passes |
 | Training-free screen | granularity index **40.7** vs fence 29.02, no training run |
 | Matched-budget architectures | RF-DETR **0.337** vs YOLO11n 0.097 under annotation shift |
-| Checkpoint selection | single-source validation **inverts** it, costing 51% relative |
+| Checkpoint selection | single-source validation **inverts** it, costing 34% (0.696 → 0.461) |
 
 Released annotations: **16,945 polygon masks** in [`data/labels_release/`](data/labels_release/).
 

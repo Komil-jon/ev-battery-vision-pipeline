@@ -9,6 +9,75 @@ and the measured result where relevant. Maintained across work sessions.
 
 ---
 
+## 2026-12-24
+
+### VISAPP 2027 poster
+- A0 portrait poster, 840 x 1180 mm (the conference maximum), in
+  `paper/detection/poster/`. `make_poster.py` builds the PDF; every value is taken from
+  the paper or recomputed from `data/labels_release`.
+- Both screens are drawn on one set of rows, including the granularity index of all ten
+  sources with module labels, which the paper reports only in summary.
+- The artwork plots real annotations: every module label in 15 images drawn at random
+  (fixed seed) from each source. Box-size distributions are recomputed from the labels.
+- Set in Poppins and Charter. Orange follows the high-voltage cabling in the photographs;
+  green and orange mark consensus and flagged sources, checked for colour-blind safety.
+- **Checkpoint result restated.** Selected 0.461 against final 0.696 is a loss of 34%
+  relative to the final checkpoint. The paper's 51% is the same gap measured relative to
+  the selected one. Poster and README use 34%.
+- README updated: publication [2] accepted at VISAPP 2027, author order corrected.
+
+## 2026-11-26
+
+### VISAPP 2027 camera ready submitted (paper 42, short paper, 8 pages)
+- Authors: Komiljon Kosimov, Shiv Ashutosh Katiyar. Source: `paper/detection/body_camera.tex`.
+- Rewritten for the reviewers: battery background and pack schematic in the introduction,
+  redrawn screening overview, table of the training sources with the ten named vehicle
+  models, full training configurations, two contributions instead of six, one combined
+  discussion and limitations section.
+- Corrections: training-image counts taken from the actual split (mtech 1,756); the
+  non-commercial source is 17% of the training images; the zero-shot result was removed
+  because it came from the single-source detector; label error rate of Northcutt et al.
+  corrected to 3.3%; references checked against their publishers.
+
+---
+
+## 2026-09-10
+
+### Submitted to VISAPP 2027 -- paper ID 42
+- `visapp2027_anon.pdf` submitted through PRIMORIS, first stage. 12 pages, main area
+  Recognition and Detection, topics Object Detection and Localization, Domain
+  Adaptation, Transfer Learning, Self-supervised Learning, Vision for Robotics.
+  Submission type Regular, research context Academic.
+- Authors recorded as Katiyar (1) and Kosimov (2, submitting author), matching the
+  byline in the manuscript.
+- Dates that now apply: authors notification **13 November 2026**, camera ready and
+  registration **27 November 2026**. Both AOE.
+- The paper is under review, so the compiled PDFs stay untracked and must not be
+  posted publicly until the decision is announced.
+
+### Second author's affiliation corrected ahead of VISAPP submission
+- Kosimov is in the Department of Electronic, Electrical and Systems Engineering,
+  not Mechanical Engineering. Both authors had been listed under a single shared
+  affiliation, which was wrong for the second author.
+- SCITEPRESS front matter now carries two `\affiliation` lines, `\sup{1}` and
+  `\sup{2}`. ICPRS front matter split into two `\IEEEauthorblockN` blocks joined
+  by `\and`, which places the authors side by side.
+- Affiliations appear only in the identifying builds, so the anonymous PDFs being
+  submitted are byte-for-byte unaffected: VISAPP 12 pages, ICPRS 7 pages, both
+  rebuilt and confirmed.
+- The ICPRS identifying build dropped from 8 pages to 7 as a side effect: the
+  side-by-side author block is shorter than the stacked one it replaced.
+
+### Known issue for camera-ready, not for submission
+- The identifying VISAPP build is 13 pages against a 12-page limit. The extra page
+  comes from the author block, the Data Availability URL and the Acknowledgements,
+  all suppressed under `\anontrue`. This predates the affiliation change and does
+  not affect the anonymous submission, but roughly one page has to come out before
+  camera-ready if the paper is accepted.
+
+
+---
+
 ## 2026-09-04
 
 ### Papers rewritten on the matched-budget results
